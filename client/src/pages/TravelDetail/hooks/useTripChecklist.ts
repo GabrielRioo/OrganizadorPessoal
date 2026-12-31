@@ -7,8 +7,10 @@ export function useTripChecklist(tripId: string) {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+    }
     setError(null);
     try {
       setItems(await travelService.checklist(tripId));
@@ -25,17 +27,17 @@ export function useTripChecklist(tripId: string) {
 
   async function create(payload: ChecklistItemPayload) {
     await travelService.createChecklistItem(tripId, payload);
-    await load();
+    await load(true);
   }
 
   async function update(itemId: string, payload: Partial<ChecklistItemPayload> & { isPrepared?: boolean }) {
-    await travelService.updateChecklistItem(tripId, itemId, payload);
-    await load();
+    const updated = await travelService.updateChecklistItem(tripId, itemId, payload);
+    setItems((current) => current.map((item) => (item.id === itemId ? updated : item)));
   }
 
   async function remove(itemId: string) {
     await travelService.removeChecklistItem(tripId, itemId);
-    await load();
+    setItems((current) => current.filter((item) => item.id !== itemId));
   }
 
   async function importLibrary() {

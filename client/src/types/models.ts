@@ -17,6 +17,16 @@ export type ExpenseCategory =
   | "FEES"
   | "OTHER";
 export type PaymentMethod = "CASH" | "DEBIT" | "CREDIT" | "PIX" | "TRANSFER" | "OTHER";
+export type PackingCategory =
+  | "CLOTHES"
+  | "HYGIENE"
+  | "HEALTH"
+  | "SHOES"
+  | "ELECTRONICS"
+  | "BEACH"
+  | "DOCUMENTS"
+  | "ACCESSORIES"
+  | "OTHER";
 export type ProjectStatus = "PLANNED" | "IN_PROGRESS" | "PAUSED" | "DONE";
 export type TaskKind = "TASK" | "IDEA";
 export type TaskStatus = "TODO" | "DOING" | "DONE";
@@ -106,6 +116,7 @@ export type TripChecklistItem = {
   id: string;
   name: string;
   quantity: number;
+  category: PackingCategory | null;
   isPrepared: boolean;
   createdAt: string;
   updatedAt: string;
@@ -115,6 +126,7 @@ export type PackingItem = {
   id: string;
   name: string;
   quantity: number;
+  category: PackingCategory | null;
   createdAt: string;
   updatedAt: string;
 };

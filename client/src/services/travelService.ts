@@ -3,6 +3,7 @@ import type {
   ItineraryCategory,
   ItineraryDay,
   ItineraryItem,
+  PackingCategory,
   PaymentMethod,
   Trip,
   TripChecklistItem,
@@ -40,6 +41,7 @@ export type ItineraryItemPayload = {
 export type ChecklistItemPayload = {
   name: string;
   quantity?: number;
+  category?: PackingCategory | null;
 };
 
 export type ExpensePayload = {

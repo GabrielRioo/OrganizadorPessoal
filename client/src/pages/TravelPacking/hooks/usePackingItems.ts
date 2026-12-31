@@ -7,8 +7,10 @@ export function usePackingItems() {
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
 
-  const load = useCallback(async () => {
-    setLoading(true);
+  const load = useCallback(async (silent = false) => {
+    if (!silent) {
+      setLoading(true);
+    }
     setError(null);
     try {
       setItems(await packingService.list());
@@ -25,17 +27,17 @@ export function usePackingItems() {
 
   async function create(payload: PackingItemPayload) {
     await packingService.create(payload);
-    await load();
+    await load(true);
   }
 
   async function update(id: string, payload: Partial<PackingItemPayload>) {
-    await packingService.update(id, payload);
-    await load();
+    const updated = await packingService.update(id, payload);
+    setItems((current) => current.map((item) => (item.id === id ? updated : item)));
   }
 
   async function remove(id: string) {
     await packingService.remove(id);
-    await load();
+    setItems((current) => current.filter((item) => item.id !== id));
   }
 
   return { items, loading, error, load, create, update, remove };

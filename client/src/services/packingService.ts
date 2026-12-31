@@ -1,9 +1,10 @@
-import type { PackingItem } from "../types/models";
+import type { PackingCategory, PackingItem } from "../types/models";
 import { api } from "./api";
 
 export type PackingItemPayload = {
   name: string;
   quantity?: number;
+  category?: PackingCategory | null;
 };
 
 export const packingService = {

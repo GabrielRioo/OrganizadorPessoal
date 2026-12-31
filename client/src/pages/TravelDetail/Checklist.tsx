@@ -1,9 +1,11 @@
-import { useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useNavigate } from "react-router-dom";
 import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
+import Chip from "@mui/material/Chip";
 import IconButton from "@mui/material/IconButton";
 import LinearProgress from "@mui/material/LinearProgress";
+import MenuItem from "@mui/material/MenuItem";
 import Paper from "@mui/material/Paper";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
@@ -11,11 +13,28 @@ import Typography from "@mui/material/Typography";
 import DeleteIcon from "@mui/icons-material/Delete";
 import EditIcon from "@mui/icons-material/Edit";
 import { FormDialog } from "../../components/FormDialog";
+import { PackingCategoryFilters } from "../../components/PackingCategoryFilters";
 import { PageHeader } from "../../components/PageHeader";
 import { PageState } from "../../components/PageState";
-import type { TripChecklistItem } from "../../types/models";
+import { QuantityField } from "../../components/QuantityField";
+import type { PackingCategory, TripChecklistItem } from "../../types/models";
+import { packingCategoryLabels } from "../../utils/labels";
+import {
+  groupPackingItems,
+  matchesPackingFilter,
+  packingCategories,
+  type PackingCategoryFilter,
+} from "../../utils/packing";
 import { useTripChecklist } from "./hooks/useTripChecklist";
 import { useTripOutlet } from "./tripOutlet";
+
+type PreparedFilter = "all" | "pending" | "prepared";
+
+const preparedFilters: Array<{ value: PreparedFilter; label: string }> = [
+  { value: "all", label: "Todos" },
+  { value: "pending", label: "Pendentes" },
+  { value: "prepared", label: "Preparados" },
+];
 
 export function TravelChecklistPage() {
   const navigate = useNavigate();
@@ -28,13 +47,34 @@ export function TravelChecklistPage() {
   const [editing, setEditing] = useState<TripChecklistItem | null>(null);
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState("1");
+  const [category, setCategory] = useState<PackingCategory | "">("");
+  const [query, setQuery] = useState("");
+  const [filter, setFilter] = useState<PackingCategoryFilter>("all");
+  const [preparedFilter, setPreparedFilter] = useState<PreparedFilter>("all");
   const prepared = checklist.items.filter((item) => item.isPrepared).length;
   const percent = checklist.items.length > 0 ? Math.round((prepared / checklist.items.length) * 100) : 0;
+
+  const visible = useMemo(() => {
+    return checklist.items.filter((item) => {
+      if (!matchesPackingFilter(item, filter, query)) {
+        return false;
+      }
+      if (preparedFilter === "pending") {
+        return !item.isPrepared;
+      }
+      if (preparedFilter === "prepared") {
+        return item.isPrepared;
+      }
+      return true;
+    });
+  }, [checklist.items, filter, query, preparedFilter]);
+  const groups = useMemo(() => groupPackingItems(visible), [visible]);
 
   function openCreate() {
     setEditing(null);
     setName("");
     setQuantity("1");
+    setCategory(filter !== "all" && filter !== "uncategorized" ? filter : "");
     setOpen(true);
   }
 
@@ -42,6 +82,7 @@ export function TravelChecklistPage() {
     setEditing(item);
     setName(item.name);
     setQuantity(String(item.quantity));
+    setCategory(item.category ?? "");
     setOpen(true);
   }
 
@@ -49,7 +90,7 @@ export function TravelChecklistPage() {
     event.preventDefault();
     setSaving(true);
     try {
-      const payload = { name, quantity: Number(quantity) || 1 };
+      const payload = { name, quantity: Number(quantity) || 1, category: category || null };
       if (editing) {
         await checklist.update(editing.id, payload);
       } else {
@@ -120,34 +161,75 @@ export function TravelChecklistPage() {
           </Typography>
           <LinearProgress variant="determinate" value={percent} sx={{ height: 8, borderRadius: 999 }} />
         </Paper>
-        <Stack spacing={1}>
-          {checklist.items.map((item) => (
-            <Paper key={item.id} elevation={0} sx={{ px: 1.5, py: 1, borderRadius: 3 }}>
-              <Stack direction="row" alignItems="center" spacing={1}>
-                <Checkbox
-                  checked={item.isPrepared}
-                  onChange={() =>
-                    void checklist.update(item.id, { isPrepared: !item.isPrepared }).then(() => reloadTrip())
-                  }
-                />
-                <Typography sx={{ flex: 1, textDecoration: item.isPrepared ? "line-through" : "none" }}>
-                  {item.name}
-                  {item.quantity > 1 ? ` · ${item.quantity}` : ""}
-                </Typography>
-                <IconButton aria-label="Editar" size="small" onClick={() => openEdit(item)}>
-                  <EditIcon fontSize="small" />
-                </IconButton>
-                <IconButton
-                  aria-label="Excluir"
-                  size="small"
-                  onClick={() => void checklist.remove(item.id).then(() => reloadTrip())}
-                >
-                  <DeleteIcon fontSize="small" />
-                </IconButton>
-              </Stack>
-            </Paper>
+        <TextField
+          label="Buscar"
+          value={query}
+          onChange={(event) => setQuery(event.target.value)}
+          fullWidth
+          sx={{ mb: 2 }}
+        />
+        <Stack direction="row" spacing={1} sx={{ mb: 1.5, flexWrap: "wrap", gap: 1 }}>
+          {preparedFilters.map((item) => (
+            <Chip
+              key={item.value}
+              label={item.label}
+              color={preparedFilter === item.value ? "primary" : "default"}
+              onClick={() => setPreparedFilter(item.value)}
+            />
           ))}
         </Stack>
+        <PackingCategoryFilters items={checklist.items} value={filter} onChange={setFilter} />
+        {visible.length === 0 ? (
+          <Paper elevation={0} sx={{ p: 3, borderRadius: 3, textAlign: "center" }}>
+            <Typography color="text.secondary">Nenhum item neste filtro.</Typography>
+          </Paper>
+        ) : (
+          <Stack spacing={2.5}>
+            {groups.map((group) => (
+              <Stack key={group.key} spacing={1}>
+                <Typography variant="overline" color="text.secondary">
+                  {group.label} · {group.items.length}
+                </Typography>
+                {group.items.map((item) => (
+                  <Paper key={item.id} elevation={0} sx={{ px: 1.5, py: 1, borderRadius: 3 }}>
+                    <Stack direction="row" alignItems="center" spacing={1}>
+                      <Checkbox
+                        checked={item.isPrepared}
+                        onChange={() =>
+                          void checklist.update(item.id, { isPrepared: !item.isPrepared }).then(() => reloadTrip())
+                        }
+                      />
+                      <Typography
+                        sx={{
+                          flex: 1,
+                          minWidth: 0,
+                          textDecoration: item.isPrepared ? "line-through" : "none",
+                        }}
+                      >
+                        {item.name}
+                      </Typography>
+                      <QuantityField
+                        value={item.quantity}
+                        itemName={item.name}
+                        onCommit={(next) => void checklist.update(item.id, { quantity: next })}
+                      />
+                      <IconButton aria-label="Editar" size="small" onClick={() => openEdit(item)}>
+                        <EditIcon fontSize="small" />
+                      </IconButton>
+                      <IconButton
+                        aria-label="Excluir"
+                        size="small"
+                        onClick={() => void checklist.remove(item.id).then(() => reloadTrip())}
+                      >
+                        <DeleteIcon fontSize="small" />
+                      </IconButton>
+                    </Stack>
+                  </Paper>
+                ))}
+              </Stack>
+            ))}
+          </Stack>
+        )}
       </PageState>
       <FormDialog
         open={open}
@@ -164,6 +246,20 @@ export function TravelChecklistPage() {
           fullWidth
           sx={{ mt: 1 }}
         />
+        <TextField
+          select
+          label="Categoria"
+          value={category}
+          onChange={(event) => setCategory(event.target.value as PackingCategory | "")}
+          fullWidth
+        >
+          <MenuItem value="">Sem categoria</MenuItem>
+          {packingCategories.map((item) => (
+            <MenuItem key={item} value={item}>
+              {packingCategoryLabels[item]}
+            </MenuItem>
+          ))}
+        </TextField>
         <TextField
           label="Quantidade"
           type="number"

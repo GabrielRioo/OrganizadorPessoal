@@ -64,6 +64,18 @@ export const expenseCategoryLabels: Record<string, string> = {
   OTHER: "Outros",
 };
 
+export const packingCategoryLabels: Record<string, string> = {
+  CLOTHES: "Roupas",
+  HYGIENE: "Higiene",
+  HEALTH: "Saúde",
+  SHOES: "Calçados",
+  ELECTRONICS: "Eletrônicos",
+  BEACH: "Praia",
+  DOCUMENTS: "Documentos",
+  ACCESSORIES: "Acessórios",
+  OTHER: "Outros",
+};
+
 export const paymentMethodLabels: Record<string, string> = {
   CASH: "Dinheiro",
   DEBIT: "Débito",

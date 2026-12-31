@@ -150,6 +150,18 @@ enum PaymentMethod {
   OTHER
 }
 
+enum PackingCategory {
+  CLOTHES
+  HYGIENE
+  HEALTH
+  SHOES
+  ELECTRONICS
+  BEACH
+  DOCUMENTS
+  ACCESSORIES
+  OTHER
+}
+
 model Trip {
   id          String     @id @default(cuid())
   userId      String
@@ -228,26 +240,28 @@ model ItineraryItem {
 }
 
 model PackingItem {
-  id        String   @id @default(cuid())
+  id        String           @id @default(cuid())
   userId    String
-  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  user      User             @relation(fields: [userId], references: [id], onDelete: Cascade)
   name      String
-  quantity  Int      @default(1)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @updatedAt
+  quantity  Int              @default(1)
+  category  PackingCategory?
+  createdAt DateTime         @default(now())
+  updatedAt DateTime         @updatedAt
 
   @@index([userId])
 }
 
 model TripChecklistItem {
-  id         String   @id @default(cuid())
+  id         String           @id @default(cuid())
   tripId     String
-  trip       Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  trip       Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
   name       String
-  quantity   Int      @default(1)
-  isPrepared Boolean  @default(false)
-  createdAt  DateTime @default(now())
-  updatedAt  DateTime @updatedAt
+  quantity   Int              @default(1)
+  category   PackingCategory?
+  isPrepared Boolean          @default(false)
+  createdAt  DateTime         @default(now())
+  updatedAt  DateTime         @updatedAt
 
   @@index([tripId])
 }

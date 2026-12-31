@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { PackingCategory } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { parseBody } from "../lib/http.js";
 import { ownedBy, requireOwnedId } from "../lib/owned.js";
@@ -10,6 +11,7 @@ function serialize(item: {
   id: string;
   name: string;
   quantity: number;
+  category: PackingCategory | null;
   createdAt: Date;
   updatedAt: Date;
 }) {
@@ -17,6 +19,7 @@ function serialize(item: {
     id: item.id,
     name: item.name,
     quantity: item.quantity,
+    category: item.category,
     createdAt: item.createdAt.toISOString(),
     updatedAt: item.updatedAt.toISOString(),
   };
@@ -26,7 +29,7 @@ packingItemsRouter.get("/", async (req, res, next) => {
   try {
     const items = await prisma.packingItem.findMany({
       where: ownedBy(req),
-      orderBy: { name: "asc" },
+      orderBy: [{ category: "asc" }, { name: "asc" }],
     });
     res.json(items.map(serialize));
   } catch (error) {
@@ -45,6 +48,7 @@ packingItemsRouter.post("/", async (req, res, next) => {
         ...ownedBy(req),
         name: body.name,
         quantity: body.quantity ?? 1,
+        category: body.category ?? null,
       },
     });
     res.status(201).json(serialize(item));
@@ -70,6 +74,7 @@ packingItemsRouter.patch("/:id", async (req, res, next) => {
       data: {
         ...(body.name !== undefined ? { name: body.name } : {}),
         ...(body.quantity !== undefined ? { quantity: body.quantity } : {}),
+        ...(body.category !== undefined ? { category: body.category } : {}),
       },
     });
     res.json(serialize(item));

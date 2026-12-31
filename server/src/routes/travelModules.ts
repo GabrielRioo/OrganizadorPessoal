@@ -1,4 +1,5 @@
 import { Router } from "express";
+import type { PackingCategory } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { parseBody } from "../lib/http.js";
 import { formatIsoDate, parseIsoDate } from "../lib/isoDate.js";
@@ -220,6 +221,26 @@ travelModulesRouter.delete("/:id/itinerary/:itemId", async (req, res, next) => {
   }
 });
 
+function serializeChecklistItem(item: {
+  id: string;
+  name: string;
+  quantity: number;
+  category: PackingCategory | null;
+  isPrepared: boolean;
+  createdAt: Date;
+  updatedAt: Date;
+}) {
+  return {
+    id: item.id,
+    name: item.name,
+    quantity: item.quantity,
+    category: item.category,
+    isPrepared: item.isPrepared,
+    createdAt: item.createdAt.toISOString(),
+    updatedAt: item.updatedAt.toISOString(),
+  };
+}
+
 travelModulesRouter.get("/:id/checklist", async (req, res, next) => {
   try {
     const trip = await requireAccessibleTrip(req, res);
@@ -228,18 +249,9 @@ travelModulesRouter.get("/:id/checklist", async (req, res, next) => {
     }
     const items = await prisma.tripChecklistItem.findMany({
       where: { tripId: trip.id },
-      orderBy: [{ isPrepared: "asc" }, { createdAt: "asc" }],
+      orderBy: [{ isPrepared: "asc" }, { category: "asc" }, { name: "asc" }],
     });
-    res.json(
-      items.map((item) => ({
-        id: item.id,
-        name: item.name,
-        quantity: item.quantity,
-        isPrepared: item.isPrepared,
-        createdAt: item.createdAt.toISOString(),
-        updatedAt: item.updatedAt.toISOString(),
-      })),
-    );
+    res.json(items.map(serializeChecklistItem));
   } catch (error) {
     next(error);
   }
@@ -269,24 +281,18 @@ travelModulesRouter.post("/:id/checklist/import", async (req, res, next) => {
           tripId: trip.id,
           name: item.name,
           quantity: item.quantity,
+          category: item.category,
         })),
       });
     }
     const items = await prisma.tripChecklistItem.findMany({
       where: { tripId: trip.id },
-      orderBy: [{ isPrepared: "asc" }, { createdAt: "asc" }],
+      orderBy: [{ isPrepared: "asc" }, { category: "asc" }, { name: "asc" }],
     });
     res.json({
       imported: toCreate.length,
       skipped: library.length - toCreate.length,
-      items: items.map((item) => ({
-        id: item.id,
-        name: item.name,
-        quantity: item.quantity,
-        isPrepared: item.isPrepared,
-        createdAt: item.createdAt.toISOString(),
-        updatedAt: item.updatedAt.toISOString(),
-      })),
+      items: items.map(serializeChecklistItem),
     });
   } catch (error) {
     next(error);
@@ -308,16 +314,10 @@ travelModulesRouter.post("/:id/checklist", async (req, res, next) => {
         tripId: trip.id,
         name: body.name,
         quantity: body.quantity ?? 1,
+        category: body.category ?? null,
       },
     });
-    res.status(201).json({
-      id: item.id,
-      name: item.name,
-      quantity: item.quantity,
-      isPrepared: item.isPrepared,
-      createdAt: item.createdAt.toISOString(),
-      updatedAt: item.updatedAt.toISOString(),
-    });
+    res.status(201).json(serializeChecklistItem(item));
   } catch (error) {
     next(error);
   }
@@ -351,17 +351,11 @@ travelModulesRouter.patch("/:id/checklist/:itemId", async (req, res, next) => {
       data: {
         ...(body.name !== undefined ? { name: body.name } : {}),
         ...(body.quantity !== undefined ? { quantity: body.quantity } : {}),
+        ...(body.category !== undefined ? { category: body.category } : {}),
         ...(body.isPrepared !== undefined ? { isPrepared: body.isPrepared } : {}),
       },
     });
-    res.json({
-      id: item.id,
-      name: item.name,
-      quantity: item.quantity,
-      isPrepared: item.isPrepared,
-      createdAt: item.createdAt.toISOString(),
-      updatedAt: item.updatedAt.toISOString(),
-    });
+    res.json(serializeChecklistItem(item));
   } catch (error) {
     next(error);
   }

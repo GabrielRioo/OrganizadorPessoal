@@ -143,10 +143,23 @@ export const tripShareCreateSchema = z
   })
   .strict();
 
+const packingCategory = z.enum([
+  "CLOTHES",
+  "HYGIENE",
+  "HEALTH",
+  "SHOES",
+  "ELECTRONICS",
+  "BEACH",
+  "DOCUMENTS",
+  "ACCESSORIES",
+  "OTHER",
+]);
+
 export const packingItemCreateSchema = z
   .object({
     name: z.string().trim().min(1).max(200),
     quantity: z.number().int().min(1).max(999).optional(),
+    category: packingCategory.optional().nullable(),
   })
   .strict();
 
@@ -158,6 +171,7 @@ export const checklistItemUpdateSchema = z
   .object({
     name: z.string().trim().min(1).max(200).optional(),
     quantity: z.number().int().min(1).max(999).optional(),
+    category: packingCategory.optional().nullable(),
     isPrepared: z.boolean().optional(),
   })
   .strict();
