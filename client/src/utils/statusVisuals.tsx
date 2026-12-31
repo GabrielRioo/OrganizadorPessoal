@@ -10,7 +10,7 @@ import EventOutlinedIcon from "@mui/icons-material/EventOutlined";
 import WeekendOutlinedIcon from "@mui/icons-material/WeekendOutlined";
 import WifiIcon from "@mui/icons-material/Wifi";
 import type { StatusTone } from "../components/StatusChip";
-import type { BuyPriority, BuyStatus, GameStatus, MediaStatus, ProjectStatus, TaskStatus } from "../types/models";
+import type { BuyPriority, BuyStatus, GameStatus, MediaStatus, ProjectStatus, TaskStatus, TripStatus } from "../types/models";
 
 export function gameStatusTone(status: GameStatus): StatusTone {
   if (status === "PLAYING") return "success";
@@ -41,6 +41,13 @@ export function mediaStatusTone(status: MediaStatus): StatusTone {
   if (status === "WATCHING") return "info";
   if (status === "WATCHED") return "success";
   if (status === "PAUSED") return "warning";
+  return "default";
+}
+
+export function tripStatusTone(status: TripStatus): StatusTone {
+  if (status === "COMPLETED") return "success";
+  if (status === "IN_PROGRESS") return "info";
+  if (status === "CANCELLED") return "error";
   return "default";
 }
 

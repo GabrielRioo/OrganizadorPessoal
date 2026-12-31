@@ -1,0 +1,42 @@
+import { useCallback, useEffect, useState } from "react";
+import { travelService, type ChecklistItemPayload } from "../../../services/travelService";
+import type { TripChecklistItem } from "../../../types/models";
+
+export function useTripChecklist(tripId: string) {
+  const [items, setItems] = useState<TripChecklistItem[]>([]);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState<string | null>(null);
+
+  const load = useCallback(async () => {
+    setLoading(true);
+    setError(null);
+    try {
+      setItems(await travelService.checklist(tripId));
+    } catch {
+      setError("Não foi possível carregar o checklist.");
+    } finally {
+      setLoading(false);
+    }
+  }, [tripId]);
+
+  useEffect(() => {
+    void load();
+  }, [load]);
+
+  async function create(payload: ChecklistItemPayload) {
+    await travelService.createChecklistItem(tripId, payload);
+    await load();
+  }
+
+  async function update(itemId: string, payload: Partial<ChecklistItemPayload> & { isPrepared?: boolean }) {
+    await travelService.updateChecklistItem(tripId, itemId, payload);
+    await load();
+  }
+
+  async function remove(itemId: string) {
+    await travelService.removeChecklistItem(tripId, itemId);
+    await load();
+  }
+
+  return { items, loading, error, load, create, update, remove };
+}

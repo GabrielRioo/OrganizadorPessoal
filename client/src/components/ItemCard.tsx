@@ -25,10 +25,24 @@ type ItemCardActionsProps = {
 export function ItemCardActions({ onEdit, onDelete }: ItemCardActionsProps) {
   return (
     <Box sx={{ display: "flex", flexShrink: 0, flexWrap: "nowrap" }}>
-      <IconButton aria-label="Editar" onClick={onEdit} size="small">
+      <IconButton
+        aria-label="Editar"
+        onClick={(event) => {
+          event.stopPropagation();
+          onEdit();
+        }}
+        size="small"
+      >
         <EditIcon fontSize="small" />
       </IconButton>
-      <IconButton aria-label="Excluir" onClick={onDelete} size="small">
+      <IconButton
+        aria-label="Excluir"
+        onClick={(event) => {
+          event.stopPropagation();
+          onDelete();
+        }}
+        size="small"
+      >
         <DeleteIcon fontSize="small" />
       </IconButton>
     </Box>
