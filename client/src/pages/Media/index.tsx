@@ -1,5 +1,6 @@
 import { useCallback, useState, type FormEvent } from "react";
 import Chip from "@mui/material/Chip";
+import LinearProgress from "@mui/material/LinearProgress";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import Tab from "@mui/material/Tab";
@@ -47,6 +48,7 @@ export function MediaPage() {
   const {
     items,
     loading,
+    refreshing,
     error,
     filters,
     count,
@@ -178,6 +180,8 @@ export function MediaPage() {
           ))}
         </Stack>
       </Stack>
+
+      {refreshing && items.length > 0 ? <LinearProgress sx={{ mb: 2, borderRadius: 999 }} /> : null}
 
       <PageState
         loading={loading}

@@ -55,6 +55,8 @@ export function CoverPoster({
             component="img"
             src={coverUrl ?? undefined}
             alt={`Capa de ${title}`}
+            loading="lazy"
+            decoding="async"
             referrerPolicy="no-referrer"
             onError={() => setBrokenCover(true)}
             sx={{

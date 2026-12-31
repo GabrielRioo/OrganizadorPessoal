@@ -24,6 +24,22 @@ export function countdownLabel(targetDate: string): string {
   return past === 1 ? "Foi há 1 dia" : `Foi há ${past} dias`;
 }
 
+export function countdownDaysColor(days: number): string {
+  if (days < 0) {
+    return "error.main";
+  }
+  if (days === 0) {
+    return "warning.main";
+  }
+  if (days <= 7) {
+    return "secondary.dark";
+  }
+  if (days <= 30) {
+    return "warning.dark";
+  }
+  return "primary.dark";
+}
+
 export function formatDate(value: string | null | undefined): string {
   if (!value) {
     return "";

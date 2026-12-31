@@ -54,6 +54,7 @@ function gamesQuery(filters: GameFilters): string {
 
 export const gameService = {
   list: (filters: GameFilters = {}) => api.get<GameListResponse>(gamesQuery(filters)),
+  enrichCovers: (ids: string[]) => api.post<Game[]>("/api/games/covers", { ids }),
   platforms: () => api.get<string[]>("/api/games/platforms"),
   create: (payload: GamePayload) => api.post<Game>("/api/games", payload),
   update: (id: string, payload: Partial<GamePayload>) =>

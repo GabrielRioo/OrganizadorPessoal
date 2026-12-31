@@ -203,7 +203,11 @@ export function BuyPage() {
         loading={loading}
         error={error}
         empty={items.length === 0}
-        emptyTitle="Nada na lista ainda. Guarde o que você não quer esquecer de comprar."
+        emptyTitle={
+          filters.status === "BOUGHT"
+            ? "Nenhum item marcado como já comprei."
+            : "Nenhum item em aberto. Os já comprados aparecem no filtro Já comprei."
+        }
         emptyAction="Adicionar item"
         onRetry={() => void load()}
         onEmptyAction={openCreate}

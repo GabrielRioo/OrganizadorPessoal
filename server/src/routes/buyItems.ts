@@ -91,7 +91,7 @@ buyItemsRouter.get("/", async (req, res, next) => {
           }
         : {}),
       ...(category ? { category: { contains: category, mode: "insensitive" } } : {}),
-      ...(status ? { status } : {}),
+      ...(status ? { status } : { status: { not: "BOUGHT" } }),
       ...(priority ? { priority } : {}),
     };
 

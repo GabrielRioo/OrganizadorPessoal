@@ -32,6 +32,16 @@ function needsHashedCapsule(game: Game): boolean {
   return Boolean(game.coverUrl?.includes("library_600x900"));
 }
 
+function gameNeedsCoverLookup(game: Game): boolean {
+  if (needsHashedCapsule(game)) {
+    return true;
+  }
+  if (isSteamPortraitCover(game.coverUrl)) {
+    return false;
+  }
+  return !game.coverCheckedAt;
+}
+
 export async function enrichGameCovers(games: Game[]): Promise<Game[]> {
   const hashedUpgrades = await resolveSteamLibraryCapsules(
     games.flatMap((game) => {
@@ -44,6 +54,9 @@ export async function enrichGameCovers(games: Game[]): Promise<Game[]> {
   ).catch(() => new Map<number, string>());
 
   return mapInBatches(games, async (game) => {
+    if (!gameNeedsCoverLookup(game)) {
+      return game;
+    }
     const hashedAppId = steamAppIdFromCover(game.coverUrl);
     const hashedCover = hashedAppId ? hashedUpgrades.get(hashedAppId) : undefined;
     if (hashedCover && hashedCover !== game.coverUrl) {

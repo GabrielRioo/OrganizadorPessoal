@@ -5,7 +5,7 @@ import { parseBody, queryBool, queryString } from "../lib/http.js";
 import { ownedBy, requireOwnedId } from "../lib/owned.js";
 import { paginatedResponse, parsePageParams } from "../lib/pagination.js";
 import { enrichGameCovers } from "../services/coverEnrichment.js";
-import { gameCreateSchema, gameUpdateSchema } from "../validation/schemas.js";
+import { coverIdsSchema, gameCreateSchema, gameUpdateSchema } from "../validation/schemas.js";
 
 const gameStatuses = new Set<GameStatus>([
   "WISHLIST",
@@ -117,7 +117,7 @@ gamesRouter.get("/", async (req, res, next) => {
 
     res.json({
       ...paginatedResponse({
-        items: await enrichGameCovers(games),
+        items: games,
         total,
         page,
         pageSize,
@@ -139,6 +139,21 @@ gamesRouter.get("/platforms", async (req, res, next) => {
       orderBy: { platform: "asc" },
     });
     res.json(rows.map((row) => row.platform).filter((value) => value.trim().length > 0));
+  } catch (error) {
+    next(error);
+  }
+});
+
+gamesRouter.post("/covers", async (req, res, next) => {
+  try {
+    const body = parseBody(coverIdsSchema, req, res);
+    if (!body) {
+      return;
+    }
+    const games = await prisma.game.findMany({
+      where: { ...ownedBy(req), id: { in: body.ids } },
+    });
+    res.json(await enrichGameCovers(games));
   } catch (error) {
     next(error);
   }

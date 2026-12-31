@@ -2,6 +2,7 @@ import { useCallback, useState, type FormEvent } from "react";
 import { CoverPreview } from "../../components/CoverPreview";
 import Box from "@mui/material/Box";
 import Chip from "@mui/material/Chip";
+import LinearProgress from "@mui/material/LinearProgress";
 import MenuItem from "@mui/material/MenuItem";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
@@ -50,6 +51,7 @@ export function GamesPage() {
     items,
     queuePreview,
     loading,
+    refreshing,
     error,
     filters,
     platforms,
@@ -220,6 +222,8 @@ export function GamesPage() {
           </Stack>
         </Box>
       ) : null}
+
+      {refreshing && items.length > 0 ? <LinearProgress sx={{ mb: 2, borderRadius: 999 }} /> : null}
 
       <PageState
         loading={loading}
