@@ -9,6 +9,7 @@ import type {
   TripExpense,
   TripNote,
   TripScope,
+  TripShare,
   TripStatus,
 } from "../types/models";
 import { api } from "./api";
@@ -68,6 +69,10 @@ export const travelService = {
   create: (payload: TripPayload) => api.post<Trip>("/api/travels", payload),
   update: (id: string, payload: Partial<TripPayload>) => api.patch<Trip>(`/api/travels/${id}`, payload),
   remove: (id: string) => api.delete(`/api/travels/${id}`),
+  shareCandidates: () => api.get<TripShare[]>("/api/travels/share-candidates"),
+  share: (tripId: string, userId: string) => api.post<TripShare[]>(`/api/travels/${tripId}/shares`, { userId }),
+  unshare: (tripId: string, userId: string) => api.delete(`/api/travels/${tripId}/shares/${userId}`),
+  leave: (tripId: string) => api.delete(`/api/travels/${tripId}/leave`),
 
   itinerary: (tripId: string) => api.get<ItineraryDay[]>(`/api/travels/${tripId}/itinerary`),
   createActivity: (tripId: string, payload: ItineraryItemPayload) =>

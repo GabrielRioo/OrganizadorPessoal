@@ -131,6 +131,12 @@ export const itineraryItemUpdateSchema = itineraryItemCreateSchema
   })
   .strict();
 
+export const tripShareCreateSchema = z
+  .object({
+    userId: z.string().trim().min(1).max(80),
+  })
+  .strict();
+
 export const packingItemCreateSchema = z
   .object({
     name: z.string().trim().min(1).max(200),

@@ -5,6 +5,11 @@ export function decimalToNumber(value: Prisma.Decimal | null | undefined): numbe
   return value != null ? Number(value) : null;
 }
 
+export type TripShareView = {
+  userId: string;
+  label: string;
+};
+
 export function serializeTrip(
   trip: Trip,
   extras?: {
@@ -13,6 +18,8 @@ export function serializeTrip(
     checklistPrepared?: number;
     notesCount?: number;
     itineraryActivities?: number;
+    isOwner?: boolean;
+    shares?: TripShareView[];
   },
 ) {
   return {
@@ -32,6 +39,8 @@ export function serializeTrip(
     checklistPrepared: extras?.checklistPrepared ?? 0,
     notesCount: extras?.notesCount ?? 0,
     itineraryActivities: extras?.itineraryActivities ?? 0,
+    isOwner: extras?.isOwner ?? true,
+    shares: extras?.shares ?? [],
     createdAt: trip.createdAt.toISOString(),
     updatedAt: trip.updatedAt.toISOString(),
   };

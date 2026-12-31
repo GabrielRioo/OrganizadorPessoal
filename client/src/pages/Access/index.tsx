@@ -106,7 +106,7 @@ export function AccessPage() {
     <>
       <PageHeader
         title="Senhas de acesso"
-        subtitle="Cada senha cria um organizador separado. Quem entrar com ela só vê o que cadastrar."
+        subtitle="Cada senha cria um organizador separado. Viagens só aparecem para outra pessoa se forem compartilhadas."
         actionLabel="Nova senha"
         onAction={() => {
           setLabel("");

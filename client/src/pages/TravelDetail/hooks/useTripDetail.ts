@@ -32,5 +32,19 @@ export function useTripDetail(tripId: string | undefined) {
     void load();
   }, [load]);
 
+  useEffect(() => {
+    function refresh() {
+      if (document.visibilityState === "visible") {
+        void load(true);
+      }
+    }
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [load]);
+
   return { trip, loading, error, load };
 }

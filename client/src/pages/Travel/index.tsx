@@ -98,9 +98,10 @@ export function TravelPage() {
                   ) : null
                 }
                 onEdit={() => navigate(`/travel/${item.id}/edit`)}
-                onDelete={() => void remove(item.id)}
+                onDelete={item.isOwner ? () => void remove(item.id) : undefined}
               >
                 <StatusChip label={tripStatusLabels[item.status]} tone={tripStatusTone(item.status)} />
+                {!item.isOwner ? <StatusChip label="Compartilhada" tone="info" /> : null}
               </ItemCard>
             </Box>
           ))}

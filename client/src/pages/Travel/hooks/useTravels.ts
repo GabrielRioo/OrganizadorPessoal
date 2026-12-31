@@ -28,6 +28,20 @@ export function useTravels() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
+  useEffect(() => {
+    function refresh() {
+      if (document.visibilityState === "visible") {
+        void load();
+      }
+    }
+    window.addEventListener("focus", refresh);
+    document.addEventListener("visibilitychange", refresh);
+    return () => {
+      window.removeEventListener("focus", refresh);
+      document.removeEventListener("visibilitychange", refresh);
+    };
+  }, [load]);
+
   async function remove(id: string) {
     await travelService.remove(id);
     await load();

@@ -3,7 +3,7 @@ import { prisma } from "../lib/prisma.js";
 import { parseBody } from "../lib/http.js";
 import { formatIsoDate, parseIsoDate } from "../lib/isoDate.js";
 import { ownedBy } from "../lib/owned.js";
-import { paramId, requireOwnedTrip } from "../lib/tripAccess.js";
+import { paramId, requireAccessibleTrip } from "../lib/tripAccess.js";
 import {
   checklistItemCreateSchema,
   checklistItemUpdateSchema,
@@ -73,7 +73,7 @@ function serializeDay(day: {
 
 travelModulesRouter.get("/:id/itinerary", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }
@@ -90,7 +90,7 @@ travelModulesRouter.get("/:id/itinerary", async (req, res, next) => {
 
 travelModulesRouter.post("/:id/itinerary", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }
@@ -143,7 +143,7 @@ travelModulesRouter.post("/:id/itinerary", async (req, res, next) => {
 
 travelModulesRouter.patch("/:id/itinerary/:itemId", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }
@@ -196,7 +196,7 @@ travelModulesRouter.patch("/:id/itinerary/:itemId", async (req, res, next) => {
 
 travelModulesRouter.delete("/:id/itinerary/:itemId", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }
@@ -222,7 +222,7 @@ travelModulesRouter.delete("/:id/itinerary/:itemId", async (req, res, next) => {
 
 travelModulesRouter.get("/:id/checklist", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }
@@ -247,7 +247,7 @@ travelModulesRouter.get("/:id/checklist", async (req, res, next) => {
 
 travelModulesRouter.post("/:id/checklist/import", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }
@@ -295,7 +295,7 @@ travelModulesRouter.post("/:id/checklist/import", async (req, res, next) => {
 
 travelModulesRouter.post("/:id/checklist", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }
@@ -325,7 +325,7 @@ travelModulesRouter.post("/:id/checklist", async (req, res, next) => {
 
 travelModulesRouter.patch("/:id/checklist/:itemId", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }
@@ -369,7 +369,7 @@ travelModulesRouter.patch("/:id/checklist/:itemId", async (req, res, next) => {
 
 travelModulesRouter.delete("/:id/checklist/:itemId", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }
@@ -421,7 +421,7 @@ function serializeExpense(item: {
 
 travelModulesRouter.get("/:id/expenses", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }
@@ -437,7 +437,7 @@ travelModulesRouter.get("/:id/expenses", async (req, res, next) => {
 
 travelModulesRouter.post("/:id/expenses", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }
@@ -465,7 +465,7 @@ travelModulesRouter.post("/:id/expenses", async (req, res, next) => {
 
 travelModulesRouter.patch("/:id/expenses/:itemId", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }
@@ -506,7 +506,7 @@ travelModulesRouter.patch("/:id/expenses/:itemId", async (req, res, next) => {
 
 travelModulesRouter.delete("/:id/expenses/:itemId", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }
@@ -532,7 +532,7 @@ travelModulesRouter.delete("/:id/expenses/:itemId", async (req, res, next) => {
 
 travelModulesRouter.get("/:id/notes", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }
@@ -556,7 +556,7 @@ travelModulesRouter.get("/:id/notes", async (req, res, next) => {
 
 travelModulesRouter.post("/:id/notes", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }
@@ -585,7 +585,7 @@ travelModulesRouter.post("/:id/notes", async (req, res, next) => {
 
 travelModulesRouter.patch("/:id/notes/:itemId", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }
@@ -631,7 +631,7 @@ travelModulesRouter.patch("/:id/notes/:itemId", async (req, res, next) => {
 
 travelModulesRouter.delete("/:id/notes/:itemId", async (req, res, next) => {
   try {
-    const trip = await requireOwnedTrip(req, res);
+    const trip = await requireAccessibleTrip(req, res);
     if (!trip) {
       return;
     }

@@ -51,6 +51,11 @@ export type MediaItem = {
   updatedAt: string;
 };
 
+export type TripShare = {
+  userId: string;
+  label: string;
+};
+
 export type Trip = {
   id: string;
   name: string;
@@ -68,6 +73,8 @@ export type Trip = {
   checklistPrepared: number;
   notesCount: number;
   itineraryActivities: number;
+  isOwner: boolean;
+  shares: TripShare[];
   createdAt: string;
   updatedAt: string;
 };

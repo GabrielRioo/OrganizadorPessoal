@@ -19,7 +19,7 @@ const clamp = (lines: number) => ({
 
 type ItemCardActionsProps = {
   onEdit: () => void;
-  onDelete: () => void;
+  onDelete?: () => void;
 };
 
 export function ItemCardActions({ onEdit, onDelete }: ItemCardActionsProps) {
@@ -35,16 +35,18 @@ export function ItemCardActions({ onEdit, onDelete }: ItemCardActionsProps) {
       >
         <EditIcon fontSize="small" />
       </IconButton>
-      <IconButton
-        aria-label="Excluir"
-        onClick={(event) => {
-          event.stopPropagation();
-          onDelete();
-        }}
-        size="small"
-      >
-        <DeleteIcon fontSize="small" />
-      </IconButton>
+      {onDelete ? (
+        <IconButton
+          aria-label="Excluir"
+          onClick={(event) => {
+            event.stopPropagation();
+            onDelete();
+          }}
+          size="small"
+        >
+          <DeleteIcon fontSize="small" />
+        </IconButton>
+      ) : null}
     </Box>
   );
 }
@@ -57,7 +59,7 @@ type ItemCardProps = {
   extra?: ReactNode;
   children?: ReactNode;
   onEdit: () => void;
-  onDelete: () => void;
+  onDelete?: () => void;
 };
 
 export function ItemCard({ title, subtitle, notes, coverUrl, extra, children, onEdit, onDelete }: ItemCardProps) {

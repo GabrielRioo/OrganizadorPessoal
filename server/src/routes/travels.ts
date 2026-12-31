@@ -2,11 +2,14 @@ import { Router } from "express";
 import type { Prisma, TripStatus } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
 import { parseBody, queryString } from "../lib/http.js";
-import { ownedBy, requireOwnedId } from "../lib/owned.js";
+import { ownedBy } from "../lib/owned.js";
 import { formatIsoDate, inclusiveDayCount, parseIsoDate } from "../lib/isoDate.js";
 import { syncItineraryDays } from "../lib/itineraryDays.js";
 import { serializeTrip } from "../lib/tripSerialize.js";
-import { tripCreateSchema, tripUpdateSchema } from "../validation/schemas.js";
+import { accessibleTripWhere, paramId, requireAccessibleTrip, requireOwnedTrip } from "../lib/tripAccess.js";
+import { findShareableUser, listShareCandidates, listTripShares } from "../lib/tripShares.js";
+import { userIdOf } from "../lib/session.js";
+import { tripCreateSchema, tripShareCreateSchema, tripUpdateSchema } from "../validation/schemas.js";
 import { travelModulesRouter } from "./travelModules.js";
 
 const statuses = new Set<TripStatus>(["PLANNED", "IN_PROGRESS", "COMPLETED", "CANCELLED"]);
@@ -33,8 +36,22 @@ async function tripExtras(tripId: string) {
   };
 }
 
+async function serializeAccessibleTrip(tripId: string, userId: string) {
+  const item = await prisma.trip.findFirst({ where: { id: tripId } });
+  if (!item) {
+    return null;
+  }
+  const isOwner = item.userId === userId;
+  return serializeTrip(item, {
+    ...(await tripExtras(tripId)),
+    isOwner,
+    shares: isOwner ? await listTripShares(tripId) : [],
+  });
+}
+
 travelsRouter.get("/", async (req, res, next) => {
   try {
+    const userId = userIdOf(req);
     const q = queryString(req, "q");
     const statusParam = queryString(req, "status");
     const scopeParam = queryString(req, "scope");
@@ -42,22 +59,24 @@ travelsRouter.get("/", async (req, res, next) => {
     const scope = scopeParam && scopes.has(scopeParam) ? scopeParam : undefined;
 
     const where: Prisma.TripWhereInput = {
-      ...ownedBy(req),
-      ...(q
-        ? {
-            OR: [
-              { name: { contains: q, mode: "insensitive" } },
-              { destination: { contains: q, mode: "insensitive" } },
-              { country: { contains: q, mode: "insensitive" } },
-              { state: { contains: q, mode: "insensitive" } },
-              { city: { contains: q, mode: "insensitive" } },
-            ],
-          }
-        : {}),
-      ...(status ? { status } : {}),
-      ...(!status && scope === "upcoming" ? { status: { in: ["PLANNED", "IN_PROGRESS"] } } : {}),
-      ...(!status && scope === "done" ? { status: "COMPLETED" } : {}),
-      ...(!status && scope === "cancelled" ? { status: "CANCELLED" } : {}),
+      AND: [
+        accessibleTripWhere(userId),
+        q
+          ? {
+              OR: [
+                { name: { contains: q, mode: "insensitive" } },
+                { destination: { contains: q, mode: "insensitive" } },
+                { country: { contains: q, mode: "insensitive" } },
+                { state: { contains: q, mode: "insensitive" } },
+                { city: { contains: q, mode: "insensitive" } },
+              ],
+            }
+          : {},
+        status ? { status } : {},
+        !status && scope === "upcoming" ? { status: { in: ["PLANNED", "IN_PROGRESS"] } } : {},
+        !status && scope === "done" ? { status: "COMPLETED" } : {},
+        !status && scope === "cancelled" ? { status: "CANCELLED" } : {},
+      ],
     };
 
     const items = await prisma.trip.findMany({
@@ -78,9 +97,18 @@ travelsRouter.get("/", async (req, res, next) => {
           checklistPrepared: item.checklistItems.filter((entry) => entry.isPrepared).length,
           notesCount: item._count.tripNotes,
           itineraryActivities: item._count.itineraryItems,
+          isOwner: item.userId === userId,
         }),
       ),
     );
+  } catch (error) {
+    next(error);
+  }
+});
+
+travelsRouter.get("/share-candidates", async (req, res, next) => {
+  try {
+    res.json(await listShareCandidates(userIdOf(req)));
   } catch (error) {
     next(error);
   }
@@ -108,7 +136,91 @@ travelsRouter.post("/", async (req, res, next) => {
       },
     });
     await syncItineraryDays(item.id, body.startDate, body.endDate);
-    res.status(201).json(serializeTrip(item));
+    res.status(201).json(serializeTrip(item, { isOwner: true }));
+  } catch (error) {
+    next(error);
+  }
+});
+
+travelsRouter.get("/:id/shares", async (req, res, next) => {
+  try {
+    const trip = await requireOwnedTrip(req, res);
+    if (!trip) {
+      return;
+    }
+    res.json(await listTripShares(trip.id));
+  } catch (error) {
+    next(error);
+  }
+});
+
+travelsRouter.post("/:id/shares", async (req, res, next) => {
+  try {
+    const trip = await requireOwnedTrip(req, res);
+    if (!trip) {
+      return;
+    }
+    const body = parseBody(tripShareCreateSchema, req, res);
+    if (!body) {
+      return;
+    }
+    const target = await findShareableUser(body.userId, trip.userId);
+    if (!target) {
+      res.status(400).json({ error: "Invalid input" });
+      return;
+    }
+    await prisma.tripShare.upsert({
+      where: { tripId_userId: { tripId: trip.id, userId: target.id } },
+      update: {},
+      create: { tripId: trip.id, userId: target.id },
+    });
+    res.status(201).json(await listTripShares(trip.id));
+  } catch (error) {
+    next(error);
+  }
+});
+
+travelsRouter.delete("/:id/leave", async (req, res, next) => {
+  try {
+    const trip = await requireAccessibleTrip(req, res);
+    if (!trip) {
+      return;
+    }
+    const currentUserId = userIdOf(req);
+    if (trip.userId === currentUserId) {
+      res.status(400).json({ error: "Invalid input" });
+      return;
+    }
+    await prisma.tripShare.deleteMany({
+      where: { tripId: trip.id, userId: currentUserId },
+    });
+    res.status(204).end();
+  } catch (error) {
+    next(error);
+  }
+});
+
+travelsRouter.delete("/:id/shares/:userId", async (req, res, next) => {
+  try {
+    const trip = await requireAccessibleTrip(req, res);
+    if (!trip) {
+      return;
+    }
+    const shareUserId = paramId(req, "userId");
+    if (!shareUserId) {
+      res.status(400).json({ error: "Invalid input" });
+      return;
+    }
+    const currentUserId = userIdOf(req);
+    const canRemove = trip.userId === currentUserId || shareUserId === currentUserId;
+    if (!canRemove) {
+      res.status(404).json({ error: "Not found" });
+      return;
+    }
+    await prisma.tripShare.deleteMany({
+      where: { tripId: trip.id, userId: shareUserId },
+    });
+    res.status(204).end();
   } catch (error) {
     next(error);
   }
@@ -116,18 +228,16 @@ travelsRouter.post("/", async (req, res, next) => {
 
 travelsRouter.get("/:id", async (req, res, next) => {
   try {
-    const id = await requireOwnedId(req, res, (rowId, userId) =>
-      prisma.trip.findFirst({ where: { id: rowId, userId }, select: { id: true } }),
-    );
-    if (!id) {
+    const trip = await requireAccessibleTrip(req, res);
+    if (!trip) {
       return;
     }
-    const item = await prisma.trip.findFirst({ where: { id } });
-    if (!item) {
+    const payload = await serializeAccessibleTrip(trip.id, userIdOf(req));
+    if (!payload) {
       res.status(404).json({ error: "Not found" });
       return;
     }
-    res.json(serializeTrip(item, await tripExtras(id)));
+    res.json(payload);
   } catch (error) {
     next(error);
   }
@@ -139,13 +249,11 @@ travelsRouter.patch("/:id", async (req, res, next) => {
     if (!body) {
       return;
     }
-    const id = await requireOwnedId(req, res, (rowId, userId) =>
-      prisma.trip.findFirst({ where: { id: rowId, userId }, select: { id: true } }),
-    );
-    if (!id) {
+    const trip = await requireAccessibleTrip(req, res);
+    if (!trip) {
       return;
     }
-    const current = await prisma.trip.findFirst({ where: { id } });
+    const current = await prisma.trip.findFirst({ where: { id: trip.id } });
     if (!current) {
       res.status(404).json({ error: "Not found" });
       return;
@@ -162,8 +270,8 @@ travelsRouter.patch("/:id", async (req, res, next) => {
       return;
     }
 
-    const item = await prisma.trip.update({
-      where: { id },
+    await prisma.trip.update({
+      where: { id: trip.id },
       data: {
         ...(body.name !== undefined ? { name: body.name } : {}),
         ...(body.destination !== undefined ? { destination: body.destination } : {}),
@@ -179,10 +287,11 @@ travelsRouter.patch("/:id", async (req, res, next) => {
     });
 
     if (body.startDate !== undefined || body.endDate !== undefined) {
-      await syncItineraryDays(id, startDate, endDate);
+      await syncItineraryDays(trip.id, startDate, endDate);
     }
 
-    res.json(serializeTrip(item, await tripExtras(id)));
+    const payload = await serializeAccessibleTrip(trip.id, userIdOf(req));
+    res.json(payload);
   } catch (error) {
     next(error);
   }
@@ -190,13 +299,11 @@ travelsRouter.patch("/:id", async (req, res, next) => {
 
 travelsRouter.delete("/:id", async (req, res, next) => {
   try {
-    const id = await requireOwnedId(req, res, (rowId, userId) =>
-      prisma.trip.findFirst({ where: { id: rowId, userId }, select: { id: true } }),
-    );
-    if (!id) {
+    const trip = await requireOwnedTrip(req, res);
+    if (!trip) {
       return;
     }
-    await prisma.trip.delete({ where: { id } });
+    await prisma.trip.delete({ where: { id: trip.id } });
     res.status(204).end();
   } catch (error) {
     next(error);
