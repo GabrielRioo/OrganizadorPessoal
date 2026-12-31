@@ -1,25 +1,25 @@
 import { useCallback, useEffect, useState } from "react";
-import type { Travel, TravelStatus } from "../../../types/models";
-import { travelService, type TravelPayload } from "../../../services/travelService";
+import type { Trip, TripScope } from "../../../types/models";
+import { travelService } from "../../../services/travelService";
 
 export function useTravels() {
-  const [items, setItems] = useState<Travel[]>([]);
+  const [items, setItems] = useState<Trip[]>([]);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState<string | null>(null);
   const [q, setQuery] = useState("");
-  const [status, setStatus] = useState<TravelStatus | "">("");
+  const [scope, setScope] = useState<TripScope>("");
 
   const load = useCallback(async () => {
     setLoading(true);
     setError(null);
     try {
-      setItems(await travelService.list(q, status));
+      setItems(await travelService.list(q, scope));
     } catch {
       setError("Não foi possível carregar as viagens.");
     } finally {
       setLoading(false);
     }
-  }, [q, status]);
+  }, [q, scope]);
 
   useEffect(() => {
     const timer = window.setTimeout(() => {
@@ -28,20 +28,10 @@ export function useTravels() {
     return () => window.clearTimeout(timer);
   }, [load]);
 
-  async function create(payload: TravelPayload) {
-    await travelService.create(payload);
-    await load();
-  }
-
-  async function update(id: string, payload: Partial<TravelPayload>) {
-    await travelService.update(id, payload);
-    await load();
-  }
-
   async function remove(id: string) {
     await travelService.remove(id);
     await load();
   }
 
-  return { items, loading, error, q, status, setQuery, setStatus, load, create, update, remove };
+  return { items, loading, error, q, scope, setQuery, setScope, load, remove };
 }

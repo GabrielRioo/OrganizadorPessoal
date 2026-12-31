@@ -22,7 +22,8 @@ model User {
   accessPassword AccessPassword?
   games          Game[]
   media          Media[]
-  travels        Travel[]
+  trips          Trip[]
+  packingItems   PackingItem[]
   projects       Project[]
   tasks          Task[]
   countdowns     Countdown[]
@@ -108,24 +109,162 @@ model Media {
   @@index([userId])
 }
 
-enum TravelStatus {
-  VISITED
-  PLANNING
+enum TripStatus {
+  PLANNED
+  IN_PROGRESS
+  COMPLETED
+  CANCELLED
 }
 
-model Travel {
-  id        String       @id @default(cuid())
-  userId    String
-  user      User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  place     String
-  country   String?
-  status    TravelStatus @default(PLANNING)
-  visitedAt DateTime?    @db.Date
-  notes     String?
-  createdAt DateTime     @default(now())
-  updatedAt DateTime     @updatedAt
+enum ItineraryCategory {
+  MEAL
+  BEACH
+  TOUR
+  TRANSPORT
+  LODGING
+  SHOPPING
+  EVENT
+  OTHER
+}
+
+enum ExpenseCategory {
+  LODGING
+  TRANSPORT
+  FOOD
+  ACTIVITIES
+  TICKETS
+  SHOPPING
+  TAXI
+  FUEL
+  FEES
+  OTHER
+}
+
+enum PaymentMethod {
+  CASH
+  DEBIT
+  CREDIT
+  PIX
+  TRANSFER
+  OTHER
+}
+
+model Trip {
+  id          String     @id @default(cuid())
+  userId      String
+  user        User       @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name        String
+  destination String
+  country     String
+  state       String?
+  city        String?
+  startDate   DateTime   @db.Date
+  endDate     DateTime   @db.Date
+  budget      Decimal?   @db.Decimal(12, 2)
+  notes       String?
+  status      TripStatus @default(PLANNED)
+  createdAt   DateTime   @default(now())
+  updatedAt   DateTime   @updatedAt
+
+  itineraryDays  ItineraryDay[]
+  itineraryItems ItineraryItem[]
+  checklistItems TripChecklistItem[]
+  expenses       TripExpense[]
+  tripNotes      TripNote[]
 
   @@index([userId])
+  @@index([userId, status])
+  @@index([userId, startDate])
+}
+
+model ItineraryDay {
+  id           String   @id @default(cuid())
+  tripId       String
+  trip         Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  date         DateTime @db.Date
+  dayNumber    Int
+  notes        String?
+  isOutOfRange Boolean  @default(false)
+  createdAt    DateTime @default(now())
+  items        ItineraryItem[]
+
+  @@unique([tripId, date])
+  @@index([tripId, date])
+}
+
+model ItineraryItem {
+  id             String              @id @default(cuid())
+  tripId         String
+  trip           Trip                @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  itineraryDayId String
+  day            ItineraryDay        @relation(fields: [itineraryDayId], references: [id], onDelete: Cascade)
+  title          String
+  description    String?
+  location       String?
+  scheduledTime  String?
+  category       ItineraryCategory?
+  isCompleted    Boolean             @default(false)
+  sortOrder      Int                 @default(0)
+  notes          String?
+  createdAt      DateTime            @default(now())
+  updatedAt      DateTime            @updatedAt
+
+  @@index([itineraryDayId, sortOrder])
+  @@index([tripId])
+}
+
+model PackingItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
+}
+
+model TripChecklistItem {
+  id         String   @id @default(cuid())
+  tripId     String
+  trip       Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  name       String
+  quantity   Int      @default(1)
+  isPrepared Boolean  @default(false)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @updatedAt
+
+  @@index([tripId])
+}
+
+model TripExpense {
+  id            String           @id @default(cuid())
+  tripId        String
+  trip          Trip             @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  description   String
+  amount        Decimal          @db.Decimal(12, 2)
+  date          DateTime         @db.Date
+  category      ExpenseCategory
+  location      String?
+  paymentMethod PaymentMethod?
+  notes         String?
+  createdAt     DateTime         @default(now())
+  updatedAt     DateTime         @updatedAt
+
+  @@index([tripId, date])
+}
+
+model TripNote {
+  id        String   @id @default(cuid())
+  tripId    String
+  trip      Trip     @relation(fields: [tripId], references: [id], onDelete: Cascade)
+  title     String?
+  content   String   @default("")
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([tripId, createdAt])
 }
 
 enum ProjectStatus {

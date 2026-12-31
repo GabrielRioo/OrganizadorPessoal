@@ -2,7 +2,21 @@ export type GameStatus = "WISHLIST" | "BACKLOG" | "PLAYING" | "PAUSED" | "PLAYED
 export type MediaKind = "MOVIE" | "SERIES" | "ANIME";
 export type MediaStatus = "WATCHLIST" | "WATCHING" | "PAUSED" | "WAITING" | "WATCHED";
 export type MediaRating = "GREAT" | "GOOD" | "OKAY" | "BAD" | "TERRIBLE";
-export type TravelStatus = "VISITED" | "PLANNING";
+export type TripStatus = "PLANNED" | "IN_PROGRESS" | "COMPLETED" | "CANCELLED";
+export type TripScope = "upcoming" | "done" | "cancelled" | "";
+export type ItineraryCategory = "MEAL" | "BEACH" | "TOUR" | "TRANSPORT" | "LODGING" | "SHOPPING" | "EVENT" | "OTHER";
+export type ExpenseCategory =
+  | "LODGING"
+  | "TRANSPORT"
+  | "FOOD"
+  | "ACTIVITIES"
+  | "TICKETS"
+  | "SHOPPING"
+  | "TAXI"
+  | "FUEL"
+  | "FEES"
+  | "OTHER";
+export type PaymentMethod = "CASH" | "DEBIT" | "CREDIT" | "PIX" | "TRANSFER" | "OTHER";
 export type ProjectStatus = "PLANNED" | "IN_PROGRESS" | "PAUSED" | "DONE";
 export type TaskKind = "TASK" | "IDEA";
 export type TaskStatus = "TODO" | "DOING" | "DONE";
@@ -37,13 +51,84 @@ export type MediaItem = {
   updatedAt: string;
 };
 
-export type Travel = {
+export type Trip = {
   id: string;
-  place: string;
-  country: string | null;
-  status: TravelStatus;
-  visitedAt: string | null;
+  name: string;
+  destination: string;
+  country: string;
+  state: string | null;
+  city: string | null;
+  startDate: string;
+  endDate: string;
+  budget: number | null;
   notes: string | null;
+  status: TripStatus;
+  expensesTotal: number;
+  checklistTotal: number;
+  checklistPrepared: number;
+  notesCount: number;
+  itineraryActivities: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ItineraryItem = {
+  id: string;
+  title: string;
+  description: string | null;
+  location: string | null;
+  scheduledTime: string | null;
+  category: ItineraryCategory | null;
+  isCompleted: boolean;
+  sortOrder: number;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type ItineraryDay = {
+  id: string;
+  date: string;
+  dayNumber: number;
+  notes: string | null;
+  isOutOfRange: boolean;
+  items: ItineraryItem[];
+};
+
+export type TripChecklistItem = {
+  id: string;
+  name: string;
+  quantity: number;
+  isPrepared: boolean;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type PackingItem = {
+  id: string;
+  name: string;
+  quantity: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type TripExpense = {
+  id: string;
+  description: string;
+  amount: number;
+  date: string;
+  category: ExpenseCategory;
+  location: string | null;
+  paymentMethod: PaymentMethod | null;
+  notes: string | null;
+  createdAt: string;
+  updatedAt: string;
+};
+
+export type TripNote = {
+  id: string;
+  title: string | null;
+  content: string;
   createdAt: string;
   updatedAt: string;
 };

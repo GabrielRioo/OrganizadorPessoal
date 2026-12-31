@@ -33,9 +33,44 @@ export const mediaRatingLabels: Record<string, string> = {
   TERRIBLE: "Péssimo",
 };
 
-export const travelStatusLabels: Record<string, string> = {
-  VISITED: "Já fui",
-  PLANNING: "Pretendo ir",
+export const tripStatusLabels: Record<string, string> = {
+  PLANNED: "Planejada",
+  IN_PROGRESS: "Em andamento",
+  COMPLETED: "Concluída",
+  CANCELLED: "Cancelada",
+};
+
+export const itineraryCategoryLabels: Record<string, string> = {
+  MEAL: "Refeição",
+  BEACH: "Praia",
+  TOUR: "Passeio",
+  TRANSPORT: "Transporte",
+  LODGING: "Hospedagem",
+  SHOPPING: "Compras",
+  EVENT: "Evento",
+  OTHER: "Outros",
+};
+
+export const expenseCategoryLabels: Record<string, string> = {
+  LODGING: "Hospedagem",
+  TRANSPORT: "Transporte",
+  FOOD: "Alimentação",
+  ACTIVITIES: "Passeios",
+  TICKETS: "Ingressos",
+  SHOPPING: "Compras",
+  TAXI: "Uber/Táxi",
+  FUEL: "Combustível",
+  FEES: "Taxas",
+  OTHER: "Outros",
+};
+
+export const paymentMethodLabels: Record<string, string> = {
+  CASH: "Dinheiro",
+  DEBIT: "Débito",
+  CREDIT: "Crédito",
+  PIX: "Pix",
+  TRANSFER: "Transferência",
+  OTHER: "Outros",
 };
 
 export const projectStatusLabels: Record<string, string> = {

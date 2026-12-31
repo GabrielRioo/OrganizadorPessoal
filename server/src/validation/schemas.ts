@@ -70,17 +70,125 @@ export const mediaCreateSchema = z
 
 export const mediaUpdateSchema = mediaCreateSchema.partial();
 
-export const travelCreateSchema = z
+const optionalText = (max: number) => z.string().trim().max(max).optional().nullable();
+
+export const tripCreateSchema = z
   .object({
-    place: z.string().trim().min(1).max(200),
-    country: z.string().trim().max(80).optional().nullable(),
-    status: z.enum(["VISITED", "PLANNING"]),
-    visitedAt: z.string().date().optional().nullable(),
+    name: z.string().trim().min(1).max(200),
+    destination: z.string().trim().min(1).max(200),
+    country: z.string().trim().min(1).max(80),
+    state: optionalText(80),
+    city: optionalText(80),
+    startDate: z.string().date(),
+    endDate: z.string().date(),
+    budget: z.number().finite().min(0).max(99_999_999.99).optional().nullable(),
+    notes,
+    status: z.enum(["PLANNED", "IN_PROGRESS", "COMPLETED", "CANCELLED"]).optional(),
+  })
+  .strict()
+  .refine((value) => value.endDate >= value.startDate, "End date must be on or after start date")
+  .refine((value) => {
+    const start = new Date(`${value.startDate}T00:00:00.000Z`);
+    const end = new Date(`${value.endDate}T00:00:00.000Z`);
+    const days = Math.round((end.getTime() - start.getTime()) / 86_400_000) + 1;
+    return days <= 90;
+  }, "Trip cannot be longer than 90 days");
+
+export const tripUpdateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(200).optional(),
+    destination: z.string().trim().min(1).max(200).optional(),
+    country: z.string().trim().min(1).max(80).optional(),
+    state: optionalText(80),
+    city: optionalText(80),
+    startDate: z.string().date().optional(),
+    endDate: z.string().date().optional(),
+    budget: z.number().finite().min(0).max(99_999_999.99).optional().nullable(),
+    notes,
+    status: z.enum(["PLANNED", "IN_PROGRESS", "COMPLETED", "CANCELLED"]).optional(),
+  })
+  .strict();
+
+export const itineraryItemCreateSchema = z
+  .object({
+    itineraryDayId: z.string().trim().min(1).max(80),
+    title: z.string().trim().min(1).max(200),
+    description: optionalText(2000),
+    location: optionalText(200),
+    scheduledTime: z
+      .string()
+      .trim()
+      .regex(/^([01]\d|2[0-3]):[0-5]\d$/)
+      .optional()
+      .nullable(),
+    category: z
+      .enum(["MEAL", "BEACH", "TOUR", "TRANSPORT", "LODGING", "SHOPPING", "EVENT", "OTHER"])
+      .optional()
+      .nullable(),
     notes,
   })
   .strict();
 
-export const travelUpdateSchema = travelCreateSchema.partial();
+export const itineraryItemUpdateSchema = itineraryItemCreateSchema
+  .omit({ itineraryDayId: true })
+  .partial()
+  .extend({
+    isCompleted: z.boolean().optional(),
+  })
+  .strict();
+
+export const packingItemCreateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(200),
+    quantity: z.number().int().min(1).max(999).optional(),
+  })
+  .strict();
+
+export const packingItemUpdateSchema = packingItemCreateSchema.partial();
+
+export const checklistItemCreateSchema = packingItemCreateSchema;
+
+export const checklistItemUpdateSchema = z
+  .object({
+    name: z.string().trim().min(1).max(200).optional(),
+    quantity: z.number().int().min(1).max(999).optional(),
+    isPrepared: z.boolean().optional(),
+  })
+  .strict();
+
+export const tripExpenseCreateSchema = z
+  .object({
+    description: z.string().trim().min(1).max(200),
+    amount: z.number().finite().min(0).max(99_999_999.99),
+    date: z.string().date(),
+    category: z.enum([
+      "LODGING",
+      "TRANSPORT",
+      "FOOD",
+      "ACTIVITIES",
+      "TICKETS",
+      "SHOPPING",
+      "TAXI",
+      "FUEL",
+      "FEES",
+      "OTHER",
+    ]),
+    location: optionalText(200),
+    paymentMethod: z.enum(["CASH", "DEBIT", "CREDIT", "PIX", "TRANSFER", "OTHER"]).optional().nullable(),
+    notes,
+  })
+  .strict();
+
+export const tripExpenseUpdateSchema = tripExpenseCreateSchema.partial();
+
+export const tripNoteCreateSchema = z
+  .object({
+    title: optionalText(200),
+    content: z.string().trim().min(1).max(4000),
+  })
+  .strict();
+
+export const tripNoteUpdateSchema = tripNoteCreateSchema.partial();
 
 export const projectCreateSchema = z
   .object({
