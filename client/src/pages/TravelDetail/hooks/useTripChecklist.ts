@@ -38,5 +38,11 @@ export function useTripChecklist(tripId: string) {
     await load();
   }
 
-  return { items, loading, error, load, create, update, remove };
+  async function importLibrary() {
+    const result = await travelService.importChecklist(tripId);
+    setItems(result.items);
+    return result;
+  }
+
+  return { items, loading, error, load, create, update, remove, importLibrary };
 }

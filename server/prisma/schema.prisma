@@ -23,6 +23,7 @@ model User {
   games          Game[]
   media          Media[]
   trips          Trip[]
+  packingItems   PackingItem[]
   projects       Project[]
   tasks          Task[]
   countdowns     Countdown[]
@@ -210,6 +211,18 @@ model ItineraryItem {
 
   @@index([itineraryDayId, sortOrder])
   @@index([tripId])
+}
+
+model PackingItem {
+  id        String   @id @default(cuid())
+  userId    String
+  user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  name      String
+  quantity  Int      @default(1)
+  createdAt DateTime @default(now())
+  updatedAt DateTime @updatedAt
+
+  @@index([userId])
 }
 
 model TripChecklistItem {

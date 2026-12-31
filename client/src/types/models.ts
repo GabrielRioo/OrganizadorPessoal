@@ -104,6 +104,14 @@ export type TripChecklistItem = {
   updatedAt: string;
 };
 
+export type PackingItem = {
+  id: string;
+  name: string;
+  quantity: number;
+  createdAt: string;
+  updatedAt: string;
+};
+
 export type TripExpense = {
   id: string;
   description: string;

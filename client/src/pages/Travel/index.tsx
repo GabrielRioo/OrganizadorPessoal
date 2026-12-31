@@ -1,5 +1,6 @@
 import { useNavigate } from "react-router-dom";
 import Box from "@mui/material/Box";
+import Button from "@mui/material/Button";
 import Chip from "@mui/material/Chip";
 import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
@@ -40,7 +41,12 @@ export function TravelPage() {
         subtitle="Viagens futuras e feitas, com roteiro, mala, gastos e anotações."
         actionLabel="Nova viagem"
         onAction={() => navigate("/travel/new")}
-        extra={<ListLayoutToggle value={layout} onChange={setLayout} />}
+        extra={
+          <>
+            <Button onClick={() => navigate("/travel/packing")}>Checklist geral</Button>
+            <ListLayoutToggle value={layout} onChange={setLayout} />
+          </>
+        }
       />
       <TextField
         label="Buscar por nome, destino, país ou cidade"

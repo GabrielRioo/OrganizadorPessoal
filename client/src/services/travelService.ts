@@ -77,6 +77,11 @@ export const travelService = {
   removeActivity: (tripId: string, itemId: string) => api.delete(`/api/travels/${tripId}/itinerary/${itemId}`),
 
   checklist: (tripId: string) => api.get<TripChecklistItem[]>(`/api/travels/${tripId}/checklist`),
+  importChecklist: (tripId: string) =>
+    api.post<{ imported: number; skipped: number; items: TripChecklistItem[] }>(
+      `/api/travels/${tripId}/checklist/import`,
+      {},
+    ),
   createChecklistItem: (tripId: string, payload: ChecklistItemPayload) =>
     api.post<TripChecklistItem>(`/api/travels/${tripId}/checklist`, payload),
   updateChecklistItem: (

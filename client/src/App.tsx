@@ -20,6 +20,7 @@ import { TravelNotesPage } from "./pages/TravelDetail/Notes";
 import { TravelOverviewPage } from "./pages/TravelDetail/Overview";
 import { TravelEditPage } from "./pages/TravelEdit";
 import { TravelNewPage } from "./pages/TravelNew";
+import { TravelPackingPage } from "./pages/TravelPacking";
 
 export function App() {
   return (
@@ -38,6 +39,7 @@ export function App() {
           <Route path="/media" element={<MediaPage />} />
           <Route path="/travel" element={<TravelPage />} />
           <Route path="/travel/new" element={<TravelNewPage />} />
+          <Route path="/travel/packing" element={<TravelPackingPage />} />
           <Route path="/travel/:id/edit" element={<TravelEditPage />} />
           <Route path="/travel/:id" element={<TravelDetailLayout />}>
             <Route index element={<TravelOverviewPage />} />

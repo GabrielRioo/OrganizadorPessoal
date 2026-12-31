@@ -2,6 +2,7 @@ import { Router } from "express";
 import { prisma } from "../lib/prisma.js";
 import { parseBody } from "../lib/http.js";
 import { formatIsoDate, parseIsoDate } from "../lib/isoDate.js";
+import { ownedBy } from "../lib/owned.js";
 import { paramId, requireOwnedTrip } from "../lib/tripAccess.js";
 import {
   checklistItemCreateSchema,
@@ -239,6 +240,54 @@ travelModulesRouter.get("/:id/checklist", async (req, res, next) => {
         updatedAt: item.updatedAt.toISOString(),
       })),
     );
+  } catch (error) {
+    next(error);
+  }
+});
+
+travelModulesRouter.post("/:id/checklist/import", async (req, res, next) => {
+  try {
+    const trip = await requireOwnedTrip(req, res);
+    if (!trip) {
+      return;
+    }
+    const [library, existing] = await Promise.all([
+      prisma.packingItem.findMany({
+        where: ownedBy(req),
+        orderBy: { name: "asc" },
+      }),
+      prisma.tripChecklistItem.findMany({
+        where: { tripId: trip.id },
+        select: { name: true },
+      }),
+    ]);
+    const existingNames = new Set(existing.map((item) => item.name.trim().toLowerCase()));
+    const toCreate = library.filter((item) => !existingNames.has(item.name.trim().toLowerCase()));
+    if (toCreate.length > 0) {
+      await prisma.tripChecklistItem.createMany({
+        data: toCreate.map((item) => ({
+          tripId: trip.id,
+          name: item.name,
+          quantity: item.quantity,
+        })),
+      });
+    }
+    const items = await prisma.tripChecklistItem.findMany({
+      where: { tripId: trip.id },
+      orderBy: [{ isPrepared: "asc" }, { createdAt: "asc" }],
+    });
+    res.json({
+      imported: toCreate.length,
+      skipped: library.length - toCreate.length,
+      items: items.map((item) => ({
+        id: item.id,
+        name: item.name,
+        quantity: item.quantity,
+        isPrepared: item.isPrepared,
+        createdAt: item.createdAt.toISOString(),
+        updatedAt: item.updatedAt.toISOString(),
+      })),
+    });
   } catch (error) {
     next(error);
   }

@@ -131,12 +131,16 @@ export const itineraryItemUpdateSchema = itineraryItemCreateSchema
   })
   .strict();
 
-export const checklistItemCreateSchema = z
+export const packingItemCreateSchema = z
   .object({
     name: z.string().trim().min(1).max(200),
     quantity: z.number().int().min(1).max(999).optional(),
   })
   .strict();
+
+export const packingItemUpdateSchema = packingItemCreateSchema.partial();
+
+export const checklistItemCreateSchema = packingItemCreateSchema;
 
 export const checklistItemUpdateSchema = z
   .object({

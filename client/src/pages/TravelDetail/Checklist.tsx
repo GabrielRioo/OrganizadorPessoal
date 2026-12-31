@@ -1,4 +1,6 @@
 import { useState, type FormEvent } from "react";
+import { useNavigate } from "react-router-dom";
+import Button from "@mui/material/Button";
 import Checkbox from "@mui/material/Checkbox";
 import IconButton from "@mui/material/IconButton";
 import LinearProgress from "@mui/material/LinearProgress";
@@ -7,47 +9,110 @@ import Stack from "@mui/material/Stack";
 import TextField from "@mui/material/TextField";
 import Typography from "@mui/material/Typography";
 import DeleteIcon from "@mui/icons-material/Delete";
+import EditIcon from "@mui/icons-material/Edit";
 import { FormDialog } from "../../components/FormDialog";
 import { PageHeader } from "../../components/PageHeader";
 import { PageState } from "../../components/PageState";
+import type { TripChecklistItem } from "../../types/models";
 import { useTripChecklist } from "./hooks/useTripChecklist";
 import { useTripOutlet } from "./tripOutlet";
 
 export function TravelChecklistPage() {
+  const navigate = useNavigate();
   const { trip, reloadTrip } = useTripOutlet();
   const checklist = useTripChecklist(trip.id);
   const [open, setOpen] = useState(false);
   const [saving, setSaving] = useState(false);
+  const [importing, setImporting] = useState(false);
+  const [importMessage, setImportMessage] = useState<string | null>(null);
+  const [editing, setEditing] = useState<TripChecklistItem | null>(null);
   const [name, setName] = useState("");
   const [quantity, setQuantity] = useState("1");
   const prepared = checklist.items.filter((item) => item.isPrepared).length;
   const percent = checklist.items.length > 0 ? Math.round((prepared / checklist.items.length) * 100) : 0;
 
+  function openCreate() {
+    setEditing(null);
+    setName("");
+    setQuantity("1");
+    setOpen(true);
+  }
+
+  function openEdit(item: TripChecklistItem) {
+    setEditing(item);
+    setName(item.name);
+    setQuantity(String(item.quantity));
+    setOpen(true);
+  }
+
   async function handleSubmit(event: FormEvent) {
     event.preventDefault();
     setSaving(true);
     try {
-      await checklist.create({ name, quantity: Number(quantity) || 1 });
+      const payload = { name, quantity: Number(quantity) || 1 };
+      if (editing) {
+        await checklist.update(editing.id, payload);
+      } else {
+        await checklist.create(payload);
+      }
       setOpen(false);
-      setName("");
-      setQuantity("1");
       await reloadTrip();
     } finally {
       setSaving(false);
     }
   }
 
+  async function handleImport() {
+    setImporting(true);
+    setImportMessage(null);
+    try {
+      const result = await checklist.importLibrary();
+      if (result.imported === 0 && result.skipped === 0) {
+        setImportMessage("O checklist geral ainda está vazio. Cadastre os itens padrão primeiro.");
+      } else if (result.imported === 0) {
+        setImportMessage("Todos os itens do checklist geral já estão nesta viagem.");
+      } else {
+        setImportMessage(
+          result.imported === 1 ? "1 item importado." : `${result.imported} itens importados.`,
+        );
+      }
+      await reloadTrip();
+    } catch {
+      setImportMessage("Não foi possível importar o checklist geral.");
+    } finally {
+      setImporting(false);
+    }
+  }
+
   return (
     <>
-      <PageHeader title="Checklist" subtitle="O que levar nesta viagem." actionLabel="Adicionar item" onAction={() => setOpen(true)} />
+      <PageHeader
+        title="Checklist"
+        subtitle="O que levar nesta viagem. Importe a lista geral e ajuste o que for específico."
+        actionLabel="Adicionar item"
+        onAction={openCreate}
+        extra={
+          <Stack direction="row" spacing={1}>
+            <Button onClick={() => navigate("/travel/packing")}>Checklist geral</Button>
+            <Button variant="outlined" disabled={importing} onClick={() => void handleImport()}>
+              {importing ? "Importando..." : "Importar lista geral"}
+            </Button>
+          </Stack>
+        }
+      />
+      {importMessage ? (
+        <Typography variant="body2" color="text.secondary" sx={{ mb: 2 }}>
+          {importMessage}
+        </Typography>
+      ) : null}
       <PageState
         loading={checklist.loading}
         error={checklist.error}
         empty={checklist.items.length === 0}
-        emptyTitle="Nenhum item na mala ainda."
-        emptyAction="Adicionar item"
+        emptyTitle="Nenhum item na mala ainda. Importe o checklist geral ou adicione itens desta viagem."
+        emptyAction="Importar lista geral"
         onRetry={() => void checklist.load()}
-        onEmptyAction={() => setOpen(true)}
+        onEmptyAction={() => void handleImport()}
       >
         <Paper elevation={0} sx={{ p: 2.5, borderRadius: 4, mb: 2 }}>
           <Typography variant="body2" color="text.secondary" sx={{ mb: 1 }}>
@@ -69,6 +134,9 @@ export function TravelChecklistPage() {
                   {item.name}
                   {item.quantity > 1 ? ` · ${item.quantity}` : ""}
                 </Typography>
+                <IconButton aria-label="Editar" size="small" onClick={() => openEdit(item)}>
+                  <EditIcon fontSize="small" />
+                </IconButton>
                 <IconButton
                   aria-label="Excluir"
                   size="small"
@@ -83,7 +151,7 @@ export function TravelChecklistPage() {
       </PageState>
       <FormDialog
         open={open}
-        title="Novo item"
+        title={editing ? "Editar item" : "Novo item"}
         saving={saving}
         onClose={() => setOpen(false)}
         onSubmit={(event) => void handleSubmit(event)}
