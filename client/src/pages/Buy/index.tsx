@@ -212,7 +212,7 @@ export function BuyPage() {
         onRetry={() => void load()}
         onEmptyAction={openCreate}
       >
-        <StaggeredList variant="cards">
+        <StaggeredList variant="cards" cardMinWidth={200} cardMaxWidth={240} spacing={1.5}>
           {items.map((item) => (
             <BuyProductCard
               key={item.id}

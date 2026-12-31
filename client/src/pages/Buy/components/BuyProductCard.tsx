@@ -33,11 +33,14 @@ export function BuyProductCard({ item, onEdit, onDelete }: BuyProductCardProps) 
     <Card sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <Box
         sx={{
-          aspectRatio: "1 / 1",
+          height: 148,
           bgcolor: "#ece4d8",
-          display: "grid",
-          placeItems: "center",
+          display: "flex",
+          alignItems: "center",
+          justifyContent: "center",
           overflow: "hidden",
+          px: 1,
+          py: 0.75,
         }}
       >
         {item.hasImage ? (
@@ -45,7 +48,14 @@ export function BuyProductCard({ item, onEdit, onDelete }: BuyProductCardProps) 
             component="img"
             src={buyService.imageUrl(item.id)}
             alt={item.name}
-            sx={{ width: "100%", height: "100%", objectFit: "cover" }}
+            sx={{
+              maxWidth: "100%",
+              maxHeight: "100%",
+              width: "auto",
+              height: "auto",
+              objectFit: "contain",
+              objectPosition: "center",
+            }}
           />
         ) : (
           <Typography color="text.secondary" px={2} textAlign="center">
@@ -53,14 +63,14 @@ export function BuyProductCard({ item, onEdit, onDelete }: BuyProductCardProps) 
           </Typography>
         )}
       </Box>
-      <Box sx={{ p: 1.5, display: "flex", flexDirection: "column", gap: 0.75, flex: 1 }}>
+      <Box sx={{ p: 1.25, display: "flex", flexDirection: "column", gap: 0.5, flex: 1 }}>
         <Box sx={{ display: "flex", alignItems: "flex-start", gap: 0.5 }}>
-          <Typography variant="subtitle1" sx={{ flex: 1, fontWeight: 700, lineHeight: 1.25 }}>
+          <Typography variant="subtitle2" sx={{ flex: 1, fontWeight: 700, lineHeight: 1.25 }}>
             {item.name}
           </Typography>
           <ItemCardActions onEdit={onEdit} onDelete={onDelete} />
         </Box>
-        <Typography variant="h5" color="primary.dark" sx={{ fontWeight: 800, letterSpacing: "-0.03em" }}>
+        <Typography variant="h6" color="primary.dark" sx={{ fontWeight: 800, letterSpacing: "-0.03em" }}>
           {price || "Preço a definir"}
         </Typography>
         <Chip

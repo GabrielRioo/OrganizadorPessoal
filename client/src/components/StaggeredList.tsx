@@ -7,6 +7,8 @@ type StaggeredListProps = {
   spacing?: number;
   variant?: "stack" | "cards" | "posters";
   posterMinWidth?: number;
+  cardMinWidth?: number;
+  cardMaxWidth?: number;
 };
 
 export function StaggeredList({
@@ -14,6 +16,8 @@ export function StaggeredList({
   spacing = 2,
   variant = "stack",
   posterMinWidth = 158,
+  cardMinWidth = 280,
+  cardMaxWidth,
 }: StaggeredListProps) {
   const items = Children.toArray(children);
 
@@ -49,10 +53,16 @@ export function StaggeredList({
       <Box
         sx={{
           display: "grid",
-          gridTemplateColumns: { xs: "1fr", sm: "repeat(auto-fill, minmax(280px, 1fr))" },
+          gridTemplateColumns: cardMaxWidth
+            ? {
+                xs: `repeat(auto-fill, minmax(min(100%, ${cardMinWidth}px), ${cardMaxWidth}px))`,
+                sm: `repeat(auto-fill, minmax(${cardMinWidth}px, ${cardMaxWidth}px))`,
+              }
+            : { xs: "1fr", sm: `repeat(auto-fill, minmax(${cardMinWidth}px, 1fr))` },
           gridAutoRows: "1fr",
           gap: spacing,
           alignItems: "stretch",
+          justifyContent: cardMaxWidth ? "start" : undefined,
         }}
       >
         {items.map((child, index) => (
