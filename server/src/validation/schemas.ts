@@ -46,6 +46,12 @@ export const gameCreateSchema = z
 
 export const gameUpdateSchema = gameCreateSchema.partial();
 
+export const coverIdsSchema = z
+  .object({
+    ids: z.array(z.string().trim().min(1).max(40)).min(1).max(60),
+  })
+  .strict();
+
 export const mediaCreateSchema = z
   .object({
     title: z.string().trim().min(1).max(200),

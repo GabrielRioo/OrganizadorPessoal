@@ -69,8 +69,12 @@ export function useBuyItems() {
     setFilters((current) => ({ ...current, category }));
   }
 
+  const visibleItems = filters.status
+    ? items
+    : items.filter((item) => item.status !== "BOUGHT");
+
   return {
-    items,
+    items: visibleItems,
     loading,
     error,
     filters,

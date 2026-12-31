@@ -1,4 +1,4 @@
-import { useCallback, useEffect, useState } from "react";
+import { useCallback, useEffect, useRef, useState } from "react";
 import type { Game, GameStatus } from "../../../types/models";
 import {
   gameService,
@@ -10,10 +10,16 @@ import {
 
 const pageSize = 24;
 
+function mergeById<T extends { id: string }>(current: T[], updated: T[]): T[] {
+  const byId = new Map(updated.map((item) => [item.id, item]));
+  return current.map((item) => byId.get(item.id) ?? item);
+}
+
 export function useGames() {
   const [items, setItems] = useState<Game[]>([]);
   const [queuePreview, setQueuePreview] = useState<GameQueuePreview[]>([]);
   const [loading, setLoading] = useState(true);
+  const [refreshing, setRefreshing] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [platforms, setPlatforms] = useState<string[]>([]);
   const [count, setCount] = useState(0);
@@ -27,6 +33,7 @@ export function useGames() {
     page: 1,
     pageSize,
   });
+  const requestId = useRef(0);
 
   const loadPlatforms = useCallback(async () => {
     try {
@@ -37,10 +44,14 @@ export function useGames() {
   }, []);
 
   const load = useCallback(async () => {
-    setLoading(true);
+    const currentRequest = ++requestId.current;
     setError(null);
+    setRefreshing(true);
     try {
       const data = await gameService.list(filters);
+      if (currentRequest !== requestId.current) {
+        return;
+      }
       setItems(data.items);
       setQueuePreview(data.queuePreview ?? []);
       setCount(data.count);
@@ -48,10 +59,27 @@ export function useGames() {
       if ((filters.page ?? 1) > data.pageCount) {
         setFilters((current) => ({ ...current, page: data.pageCount }));
       }
+      if (data.items.length > 0) {
+        void gameService
+          .enrichCovers(data.items.map((item) => item.id))
+          .then((updated) => {
+            if (currentRequest !== requestId.current) {
+              return;
+            }
+            setItems((current) => mergeById(current, updated));
+          })
+          .catch(() => undefined);
+      }
     } catch {
+      if (currentRequest !== requestId.current) {
+        return;
+      }
       setError("Não foi possível carregar os jogos.");
     } finally {
-      setLoading(false);
+      if (currentRequest === requestId.current) {
+        setLoading(false);
+        setRefreshing(false);
+      }
     }
   }, [filters]);
 
@@ -60,11 +88,12 @@ export function useGames() {
   }, [loadPlatforms]);
 
   useEffect(() => {
+    const delay = filters.q ? 250 : 0;
     const timer = window.setTimeout(() => {
       void load();
-    }, 250);
+    }, delay);
     return () => window.clearTimeout(timer);
-  }, [load]);
+  }, [load, filters.q]);
 
   async function create(payload: GamePayload) {
     await gameService.create(payload);
@@ -113,6 +142,7 @@ export function useGames() {
     items,
     queuePreview,
     loading,
+    refreshing,
     error,
     filters,
     platforms,

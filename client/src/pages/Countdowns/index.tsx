@@ -13,7 +13,7 @@ import { StaggeredList } from "../../components/StaggeredList";
 import { useListLayout } from "../../hooks/useListLayout";
 import { countdownService } from "../../services/countdownService";
 import type { Countdown } from "../../types/models";
-import { countdownLabel, daysUntil, formatDate, toDateInputValue } from "../../utils/dates";
+import { countdownDaysColor, countdownLabel, daysUntil, formatDate, toDateInputValue } from "../../utils/dates";
 
 const emptyForm = {
   title: "",
@@ -142,11 +142,11 @@ export function CountdownsPage() {
                   </Box>
                   <Typography
                     variant="h3"
-                    sx={{ my: 1, fontSize: "3.2rem", color: days < 0 ? "text.secondary" : "primary.dark" }}
+                    sx={{ my: 1, fontSize: "3.2rem", color: countdownDaysColor(days), fontWeight: 700 }}
                   >
-                    {Math.abs(days)}
+                    {days}
                   </Typography>
-                  <Typography color="text.secondary">{countdownLabel(item.targetDate)}</Typography>
+                  <Typography sx={{ color: countdownDaysColor(days) }}>{countdownLabel(item.targetDate)}</Typography>
                   <Typography variant="body2" sx={{ mt: 1 }}>
                     {formatDate(item.targetDate)}
                   </Typography>

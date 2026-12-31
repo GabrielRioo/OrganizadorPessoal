@@ -45,6 +45,7 @@ function mediaQuery(filters: MediaFilters): string {
 
 export const mediaService = {
   list: (filters: MediaFilters = {}) => api.get<MediaListResponse>(mediaQuery(filters)),
+  enrichCovers: (ids: string[]) => api.post<MediaItem[]>("/api/media/covers", { ids }),
   create: (payload: MediaPayload) => api.post<MediaItem>("/api/media", payload),
   update: (id: string, payload: Partial<MediaPayload>) =>
     api.patch<MediaItem>(`/api/media/${id}`, payload),

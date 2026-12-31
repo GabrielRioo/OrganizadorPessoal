@@ -5,7 +5,7 @@ import { parseBody, queryString } from "../lib/http.js";
 import { ownedBy, requireOwnedId } from "../lib/owned.js";
 import { paginatedResponse, parsePageParams } from "../lib/pagination.js";
 import { enrichMediaCovers } from "../services/coverEnrichment.js";
-import { mediaCreateSchema, mediaUpdateSchema } from "../validation/schemas.js";
+import { coverIdsSchema, mediaCreateSchema, mediaUpdateSchema } from "../validation/schemas.js";
 
 const kinds = new Set<MediaKind>(["MOVIE", "SERIES", "ANIME"]);
 const statuses = new Set<MediaStatus>([
@@ -55,13 +55,28 @@ mediaRouter.get("/", async (req, res, next) => {
 
     res.json(
       paginatedResponse({
-        items: await enrichMediaCovers(items),
+        items,
         total,
         page,
         pageSize,
         count,
       }),
     );
+  } catch (error) {
+    next(error);
+  }
+});
+
+mediaRouter.post("/covers", async (req, res, next) => {
+  try {
+    const body = parseBody(coverIdsSchema, req, res);
+    if (!body) {
+      return;
+    }
+    const items = await prisma.media.findMany({
+      where: { ...ownedBy(req), id: { in: body.ids } },
+    });
+    res.json(await enrichMediaCovers(items));
   } catch (error) {
     next(error);
   }
