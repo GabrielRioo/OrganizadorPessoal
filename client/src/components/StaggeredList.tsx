@@ -9,6 +9,7 @@ type StaggeredListProps = {
   posterMinWidth?: number;
   cardMinWidth?: number;
   cardMaxWidth?: number;
+  equalCardHeight?: boolean;
 };
 
 export function StaggeredList({
@@ -18,6 +19,7 @@ export function StaggeredList({
   posterMinWidth = 158,
   cardMinWidth = 280,
   cardMaxWidth,
+  equalCardHeight = true,
 }: StaggeredListProps) {
   const items = Children.toArray(children);
 
@@ -59,9 +61,9 @@ export function StaggeredList({
                 sm: `repeat(auto-fill, minmax(${cardMinWidth}px, ${cardMaxWidth}px))`,
               }
             : { xs: "1fr", sm: `repeat(auto-fill, minmax(${cardMinWidth}px, 1fr))` },
-          gridAutoRows: "1fr",
+          gridAutoRows: equalCardHeight ? "1fr" : "auto",
           gap: spacing,
-          alignItems: "stretch",
+          alignItems: equalCardHeight ? "stretch" : "start",
           justifyContent: cardMaxWidth ? "start" : undefined,
         }}
       >

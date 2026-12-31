@@ -33,14 +33,12 @@ export function BuyProductCard({ item, onEdit, onDelete }: BuyProductCardProps) 
     <Card sx={{ height: "100%", display: "flex", flexDirection: "column", overflow: "hidden" }}>
       <Box
         sx={{
-          height: 148,
           bgcolor: "#ece4d8",
           display: "flex",
           alignItems: "center",
           justifyContent: "center",
           overflow: "hidden",
-          px: 1,
-          py: 0.75,
+          minHeight: item.hasImage ? 0 : 120,
         }}
       >
         {item.hasImage ? (
@@ -49,12 +47,11 @@ export function BuyProductCard({ item, onEdit, onDelete }: BuyProductCardProps) 
             src={buyService.imageUrl(item.id)}
             alt={item.name}
             sx={{
-              maxWidth: "100%",
-              maxHeight: "100%",
-              width: "auto",
+              width: "100%",
               height: "auto",
               objectFit: "contain",
               objectPosition: "center",
+              display: "block",
             }}
           />
         ) : (
