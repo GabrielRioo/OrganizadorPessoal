@@ -31,6 +31,7 @@ function buyItemsQuery(filters: BuyItemFilters): string {
   const params = new URLSearchParams();
   if (filters.q) params.set("q", filters.q);
   if (filters.status) params.set("status", filters.status);
+  else params.set("excludeBought", "true");
   if (filters.priority) params.set("priority", filters.priority);
   if (filters.category) params.set("category", filters.category);
   const query = params.toString();

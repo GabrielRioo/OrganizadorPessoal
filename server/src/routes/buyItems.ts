@@ -1,7 +1,7 @@
 import { Router, raw as rawBody } from "express";
 import type { BuyPriority, BuyStatus, Prisma } from "@prisma/client";
 import { prisma } from "../lib/prisma.js";
-import { parseBody, queryString } from "../lib/http.js";
+import { parseBody, queryBool, queryString } from "../lib/http.js";
 import { detectImage } from "../lib/imageUpload.js";
 import { ownedBy, requireOwnedId } from "../lib/owned.js";
 import { buyItemCreateSchema, buyItemUpdateSchema } from "../validation/schemas.js";
@@ -78,6 +78,7 @@ buyItemsRouter.get("/", async (req, res, next) => {
       priorityParam && buyPriorities.has(priorityParam as BuyPriority)
         ? (priorityParam as BuyPriority)
         : undefined;
+    const excludeBought = queryBool(req, "excludeBought") !== false;
 
     const where: Prisma.BuyItemWhereInput = {
       ...ownedBy(req),
@@ -91,7 +92,7 @@ buyItemsRouter.get("/", async (req, res, next) => {
           }
         : {}),
       ...(category ? { category: { contains: category, mode: "insensitive" } } : {}),
-      ...(status ? { status } : { status: { not: "BOUGHT" } }),
+      ...(status ? { status } : excludeBought ? { status: { not: "BOUGHT" } } : {}),
       ...(priority ? { priority } : {}),
     };
 
